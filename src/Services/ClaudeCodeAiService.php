@@ -48,10 +48,12 @@ class ClaudeCodeAiService implements AiService
     private function buildCommitMessagePrompt(string $diff): string
     {
         $language = config('git-ai.language', 'en');
+        $bodyPreference = config('git-ai.commit.body', 'auto');
         $typesDescription = CommitType::toPromptDescription();
         $languageInstruction = $this->buildLanguageInstruction($language);
         $scopeInstruction = $this->buildScopeInstruction();
         $typesInstruction = $this->buildTypesInstruction();
+        $bodyInstruction = $this->buildBodyInstruction($bodyPreference);
 
         return <<<PROMPT
         You are a Git commit message expert that strictly follows the Conventional Commits specification (v1.0.0).
@@ -73,7 +75,7 @@ class ClaudeCodeAiService implements AiService
         ## Rules:
         1. The `type` MUST be one of the types listed above.
         2. The `description` MUST be a short summary of the code changes (imperative mood, lowercase, no period at the end).
-        3. The `body` SHOULD explain WHAT changed and WHY (not HOW). Leave empty if the description is self-explanatory.
+        {$bodyInstruction}
         4. Set `is_breaking_change` to true ONLY if the changes break backward compatibility.
         5. Analyze the diff carefully to determine the most accurate type.
         6. If multiple changes are present, focus on the primary change for the type.
@@ -305,5 +307,14 @@ class ClaudeCodeAiService implements AiService
         $typesList = implode(', ', $types);
 
         return "10. Only use these commit types: {$typesList}.";
+    }
+
+    private function buildBodyInstruction(string $bodyPreference): string
+    {
+        if ($bodyPreference === 'always') {
+            return '3. The `body` MUST always be provided. Explain WHAT changed and WHY (not HOW). Never leave it empty.';
+        }
+
+        return '3. The `body` SHOULD explain WHAT changed and WHY (not HOW). Leave empty if the description is self-explanatory.';
     }
 }

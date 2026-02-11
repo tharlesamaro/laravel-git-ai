@@ -81,6 +81,66 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Commit Message Settings
+    |--------------------------------------------------------------------------
+    |
+    | Controls how commit message body and footers are handled.
+    |
+    */
+
+    'commit' => [
+
+        // Body behavior: 'auto' (AI decides), 'always' (AI must include), 'never' (stripped from output)
+        'body' => env('GIT_AI_COMMIT_BODY', 'auto'),
+
+        // Footer settings
+        'footer' => [
+
+            // Whether to include the BREAKING CHANGE footer when applicable
+            'breaking_change' => true,
+
+            // Whether to include a "Co-Authored-By" trailer in commit messages
+            // Set to false to prevent AI attribution lines in commits
+            'co_authored_by' => env('GIT_AI_CO_AUTHORED_BY', false),
+
+            // Custom footer lines to append to every commit message
+            // Example: ['Signed-off-by: Name <email@example.com>']
+            'lines' => [],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Commit Templates
+    |--------------------------------------------------------------------------
+    |
+    | Named presets that bundle body + footer settings.
+    | A template overrides the 'commit' section values when selected.
+    |
+    | Built-in templates: 'minimal', 'detailed'
+    | Custom templates can be defined here.
+    |
+    */
+
+    'templates' => [
+
+        // Default template to use (null = no template, use 'commit' settings directly)
+        'default' => env('GIT_AI_TEMPLATE'),
+
+        // Custom template definitions
+        'presets' => [
+            // 'my-team' => [
+            //     'body' => 'always',
+            //     'footer' => [
+            //         'breaking_change' => true,
+            //         'lines' => ['Signed-off-by: Team <team@example.com>'],
+            //     ],
+            // ],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Changelog
     |--------------------------------------------------------------------------
     |

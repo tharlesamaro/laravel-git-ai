@@ -39,9 +39,10 @@ class SetupCommand extends Command
         $language = $this->askLanguage();
         $scopes = $this->askScopes();
         $types = $this->askTypes();
+        $bodyPreference = $this->askBodyPreference();
         $installHook = $this->askHook($gitService);
 
-        $this->writeConfig($provider, $language, $scopes, $types, $installHook);
+        $this->writeConfig($provider, $language, $scopes, $types, $bodyPreference, $installHook);
 
         if ($installHook) {
             $this->installGitHook($gitService);
@@ -149,6 +150,22 @@ class SetupCommand extends Command
     }
 
     /**
+     * Asks how commit message body should be handled.
+     */
+    private function askBodyPreference(): string
+    {
+        return select(
+            label: 'How should commit message body be handled?',
+            options: [
+                'auto' => 'Auto (AI decides when body is useful)',
+                'always' => 'Always include a body',
+                'never' => 'Never include a body (minimal commits)',
+            ],
+            default: 'auto',
+        );
+    }
+
+    /**
      * Asks whether to install the commit validation git hook.
      */
     private function askHook(GitService $gitService): bool
@@ -169,7 +186,7 @@ class SetupCommand extends Command
     /**
      * Writes the configuration to the config/git-ai.php file.
      */
-    private function writeConfig(string $provider, string $language, array $scopes, array $types, bool $hookEnabled): void
+    private function writeConfig(string $provider, string $language, array $scopes, array $types, string $bodyPreference, bool $hookEnabled): void
     {
         $scopesString = $this->arrayToPhpString($scopes);
         $typesString = $this->arrayToPhpString($types);
@@ -191,6 +208,20 @@ class SetupCommand extends Command
             'types' => {$typesString},
 
             'max_diff_size' => env('GIT_AI_MAX_DIFF_SIZE', 15000),
+
+            'commit' => [
+                'body' => env('GIT_AI_COMMIT_BODY', '{$bodyPreference}'),
+                'footer' => [
+                    'breaking_change' => true,
+                    'co_authored_by' => env('GIT_AI_CO_AUTHORED_BY', false),
+                    'lines' => [],
+                ],
+            ],
+
+            'templates' => [
+                'default' => env('GIT_AI_TEMPLATE'),
+                'presets' => [],
+            ],
 
             'changelog' => [
                 'path' => 'CHANGELOG.md',

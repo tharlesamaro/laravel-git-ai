@@ -72,4 +72,27 @@ describe('CommitMessageAgent', function () {
         expect($schemaMethod->isPublic())->toBeTrue();
     });
 
+    it('includes auto body instruction by default', function () {
+        $agent = new CommitMessageAgent();
+        $instructions = (string) $agent->instructions();
+
+        expect($instructions)->toContain('SHOULD explain WHAT changed and WHY');
+    });
+
+    it('includes always body instruction when bodyPreference is always', function () {
+        $agent = new CommitMessageAgent(bodyPreference: 'always');
+        $instructions = (string) $agent->instructions();
+
+        expect($instructions)
+            ->toContain('MUST always be provided')
+            ->toContain('Never leave it empty');
+    });
+
+    it('includes default body instruction when bodyPreference is never', function () {
+        $agent = new CommitMessageAgent(bodyPreference: 'never');
+        $instructions = (string) $agent->instructions();
+
+        expect($instructions)->toContain('SHOULD explain WHAT changed and WHY');
+    });
+
 });

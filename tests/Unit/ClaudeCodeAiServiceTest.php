@@ -165,4 +165,36 @@ describe('ClaudeCodeAiService', function () {
             ->toContain('MUST respond with ONLY a valid JSON object');
     });
 
+    it('builds commit message prompt with auto body instruction by default', function () {
+        $service = new ClaudeCodeAiService;
+
+        config(['git-ai.language' => 'en']);
+        config(['git-ai.scopes' => []]);
+        config(['git-ai.types' => []]);
+        config(['git-ai.commit.body' => 'auto']);
+
+        $method = new ReflectionMethod($service, 'buildCommitMessagePrompt');
+
+        $prompt = $method->invoke($service, 'some diff');
+
+        expect($prompt)->toContain('SHOULD explain WHAT changed and WHY');
+    });
+
+    it('builds commit message prompt with always body instruction', function () {
+        $service = new ClaudeCodeAiService;
+
+        config(['git-ai.language' => 'en']);
+        config(['git-ai.scopes' => []]);
+        config(['git-ai.types' => []]);
+        config(['git-ai.commit.body' => 'always']);
+
+        $method = new ReflectionMethod($service, 'buildCommitMessagePrompt');
+
+        $prompt = $method->invoke($service, 'some diff');
+
+        expect($prompt)
+            ->toContain('MUST always be provided')
+            ->toContain('Never leave it empty');
+    });
+
 });

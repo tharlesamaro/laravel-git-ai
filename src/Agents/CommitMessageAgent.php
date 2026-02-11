@@ -26,6 +26,7 @@ class CommitMessageAgent implements Agent, HasStructuredOutput
         private string $language = 'en',
         private array $allowedScopes = [],
         private array $allowedTypes = [],
+        private string $bodyPreference = 'auto',
     ) {}
 
     /**
@@ -38,6 +39,7 @@ class CommitMessageAgent implements Agent, HasStructuredOutput
         $languageInstruction = $this->buildLanguageInstruction();
         $scopeInstruction = $this->buildScopeInstruction();
         $typesInstruction = $this->buildTypesInstruction();
+        $bodyInstruction = $this->buildBodyInstruction();
 
         return <<<PROMPT
         You are a Git commit message expert that strictly follows the Conventional Commits specification (v1.0.0).
@@ -59,7 +61,7 @@ class CommitMessageAgent implements Agent, HasStructuredOutput
         ## Rules:
         1. The `type` MUST be one of the types listed above.
         2. The `description` MUST be a short summary of the code changes (imperative mood, lowercase, no period at the end).
-        3. The `body` SHOULD explain WHAT changed and WHY (not HOW). Leave empty if the description is self-explanatory.
+        {$bodyInstruction}
         4. Set `is_breaking_change` to true ONLY if the changes break backward compatibility.
         5. Analyze the diff carefully to determine the most accurate type.
         6. If multiple changes are present, focus on the primary change for the type.
@@ -132,6 +134,19 @@ class CommitMessageAgent implements Agent, HasStructuredOutput
         $scopes = implode(', ', $this->allowedScopes);
 
         return "9. The scope MUST be one of: {$scopes}. If none fits, leave the scope empty.";
+    }
+
+    /**
+     * Builds the body instruction for the prompt based on body preference.
+     *
+     */
+    private function buildBodyInstruction(): string
+    {
+        if ($this->bodyPreference === 'always') {
+            return '3. The `body` MUST always be provided. Explain WHAT changed and WHY (not HOW). Never leave it empty.';
+        }
+
+        return '3. The `body` SHOULD explain WHAT changed and WHY (not HOW). Leave empty if the description is self-explanatory.';
     }
 
     /**

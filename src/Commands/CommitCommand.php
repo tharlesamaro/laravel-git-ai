@@ -5,6 +5,7 @@ namespace LaravelGitAi\Commands;
 use Illuminate\Console\Command;
 use LaravelGitAi\Contracts\AiService;
 use LaravelGitAi\Services\GitService;
+use LaravelGitAi\Support\CommitTemplate;
 
 use function Laravel\Prompts\info;
 use function Laravel\Prompts\error;
@@ -22,9 +23,14 @@ use function Laravel\Prompts\warning;
 class CommitCommand extends Command
 {
     protected $signature = 'git:commit
-                            {--a|all : Stage all changes before committing}';
+                            {--a|all : Stage all changes before committing}
+                            {--template= : Use a named commit template (e.g. minimal, detailed)}
+                            {--no-body : Strip body from the commit message}
+                            {--footer=* : Add custom footer line(s)}';
 
     protected $description = 'Generate an AI-powered commit message following Conventional Commits';
+
+    private CommitTemplate $template;
 
     /**
      * Executes the command.
@@ -36,6 +42,19 @@ class CommitCommand extends Command
             error('This directory is not a Git repository.');
 
             return self::FAILURE;
+        }
+
+        try {
+            $this->template = $this->resolveTemplate();
+        } catch (\InvalidArgumentException $e) {
+            error($e->getMessage());
+
+            return self::FAILURE;
+        }
+
+        // Override body preference in config so AI services pick it up
+        if ($this->template->body === 'always') {
+            config(['git-ai.commit.body' => 'always']);
         }
 
         if ($this->option('all')) {
@@ -124,6 +143,11 @@ class CommitCommand extends Command
             $scope = '';
         }
 
+        // Strip body if template says never
+        if ($this->template->body === 'never') {
+            $body = '';
+        }
+
         // Build the first line: type(scope)!: description
         $firstLine = $type;
 
@@ -144,8 +168,25 @@ class CommitCommand extends Command
             $message .= "\n\n{$body}";
         }
 
-        if ($isBreakingChange && $body !== '') {
-            $message .= "\n\nBREAKING CHANGE: {$description}";
+        // Build footers
+        $footers = [];
+
+        if ($isBreakingChange && $this->template->breakingChangeFooter) {
+            $footers[] = "BREAKING CHANGE: {$description}";
+        }
+
+        if ($this->template->coAuthoredBy) {
+            $provider = config('git-ai.provider', 'anthropic');
+            $model = config('git-ai.model', $provider === 'openai' ? 'GPT' : 'Claude');
+            $footers[] = "Co-Authored-By: {$model} <noreply@{$provider}.com>";
+        }
+
+        foreach ($this->template->footerLines as $line) {
+            $footers[] = $line;
+        }
+
+        if (! empty($footers)) {
+            $message .= "\n\n" . implode("\n", $footers);
         }
 
         return $message;
@@ -255,5 +296,29 @@ class CommitCommand extends Command
     private function stageAllChanges(GitService $gitService): void
     {
         $gitService->addAll();
+    }
+
+    /**
+     * Resolves the commit template from flags and configuration.
+     *
+     */
+    private function resolveTemplate(): CommitTemplate
+    {
+        $templateName = $this->option('template')
+            ?: config('git-ai.templates.default');
+
+        $template = CommitTemplate::resolve($templateName);
+
+        $bodyOverride = $this->option('no-body') ? 'never' : null;
+        $footerOverride = $this->option('footer') ?: null;
+
+        if ($bodyOverride !== null || ! empty($footerOverride)) {
+            $template = $template->withOverrides(
+                body: $bodyOverride,
+                extraFooterLines: $footerOverride,
+            );
+        }
+
+        return $template;
     }
 }

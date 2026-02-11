@@ -24,6 +24,7 @@ class AgentAiService implements AiService
             language: config('git-ai.language', 'en'),
             allowedScopes: config('git-ai.scopes', []),
             allowedTypes: config('git-ai.types', []),
+            bodyPreference: config('git-ai.commit.body', 'auto'),
         );
 
         $response = $agent->prompt(
