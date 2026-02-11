@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: laravel-git-ai-app
+    working_dir: /var/www
+    volumes:
+      - ./:/var/www
+    networks:
+      - laravel-git-ai
+    depends_on:
+      - db
+
+  db:
+    image: postgres:16-alpine
+    container_name: laravel-git-ai-db
+    environment:
+      POSTGRES_DB: laravel
+      POSTGRES_USER: laravel
+      POSTGRES_PASSWORD: laravel
+    ports:
+      - "5432:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    networks:
+      - laravel-git-ai
+
+  nginx:
+    image: nginx:alpine
+    container_name: laravel-git-ai-nginx
+    ports:
+      - "8000:80"
+    volumes:
+      - ./:/var/www
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    networks:
+      - laravel-git-ai
+    depends_on:
+      - app
+
+networks:
+  laravel-git-ai:
+    driver: bridge
+
+volumes:
+  dbdata:
+    driver: local

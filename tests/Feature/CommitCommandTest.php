@@ -30,6 +30,7 @@ describe('CommitCommand', function () {
     it('stages all changes when --all flag is provided', function () {
         $mockGitService = Mockery::mock(GitService::class);
         $mockGitService->shouldReceive('isGitRepository')->andReturn(true);
+        $mockGitService->shouldReceive('addAll')->once();
         $mockGitService->shouldReceive('hasStagedChanges')->andReturn(false);
 
         $this->app->instance(GitService::class, $mockGitService);

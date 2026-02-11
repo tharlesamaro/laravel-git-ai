@@ -262,15 +262,6 @@ class CommitCommand extends Command
      */
     private function stageAllChanges(GitService $gitService): void
     {
-        // Usa proc_open diretamente pois o GitService não expõe git add
-        proc_open(
-            'git add -A',
-            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
-            $pipes,
-            base_path(),
-        );
-
-        fclose($pipes[1]);
-        fclose($pipes[2]);
+        $gitService->addAll();
     }
 }

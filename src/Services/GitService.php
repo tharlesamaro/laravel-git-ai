@@ -64,6 +64,20 @@ class GitService
     }
 
     /**
+     * Stages all changes in the working directory.
+     *
+     * @return void
+     */
+    public function addAll(): void
+    {
+        $result = $this->runCommand('git add -A');
+
+        if ($result['exitCode'] !== 0) {
+            throw new RuntimeException("Git add failed: {$result['error']}");
+        }
+    }
+
+    /**
      * Executes a commit with the provided message.
      *
      * @return void
@@ -128,7 +142,7 @@ class GitService
      */
     public function getAllTags(): array
     {
-        $result = $this->runCommand('git tag --sort=-creatordate');
+        $result = $this->runCommand('git for-each-ref --sort=-committerdate --format="%(refname:short)" refs/tags');
 
         if ($result['exitCode'] !== 0 || trim($result['output']) === '') {
             return [];

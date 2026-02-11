@@ -152,9 +152,11 @@ describe('GitService', function () {
 
         file_put_contents("{$repoPath}/file.txt", 'v1');
         shell_exec("cd {$repoPath} && git add . && git commit -m 'first' && git tag v1.0.0");
+        sleep(1);
 
         file_put_contents("{$repoPath}/file.txt", 'v2');
         shell_exec("cd {$repoPath} && git add . && git commit -m 'second' && git tag v1.1.0");
+        sleep(1);
 
         file_put_contents("{$repoPath}/file.txt", 'v3');
         shell_exec("cd {$repoPath} && git add . && git commit -m 'third' && git tag v2.0.0");
