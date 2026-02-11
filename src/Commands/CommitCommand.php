@@ -3,11 +3,9 @@
 namespace LaravelGitAi\Commands;
 
 use Illuminate\Console\Command;
-use LaravelGitAi\Agents\CommitMessageAgent;
-use LaravelGitAi\Enums\CommitType;
+use LaravelGitAi\Contracts\AiService;
 use LaravelGitAi\Services\GitService;
 
-use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\info;
 use function Laravel\Prompts\error;
 use function Laravel\Prompts\note;
@@ -32,7 +30,7 @@ class CommitCommand extends Command
      * Executes the command.
      *
      */
-    public function handle(GitService $gitService): int
+    public function handle(GitService $gitService, AiService $aiService): int
     {
         if (! $gitService->isGitRepository()) {
             error('This directory is not a Git repository.');
@@ -55,13 +53,13 @@ class CommitCommand extends Command
 
         note("Staged changes:\n{$stat}");
 
-        $commitMessage = $this->generateCommitMessage($diff);
+        $commitMessage = $this->generateCommitMessage($aiService, $diff);
 
         if ($commitMessage === null) {
             return self::FAILURE;
         }
 
-        return $this->handleUserChoice($gitService, $commitMessage, $diff);
+        return $this->handleUserChoice($gitService, $aiService, $commitMessage, $diff);
     }
 
     /**
@@ -83,20 +81,14 @@ class CommitCommand extends Command
     }
 
     /**
-     * Generates the commit message using the AI agent.
+     * Generates the commit message using the AI service.
      *
      */
-    private function generateCommitMessage(string $diff): ?string
+    private function generateCommitMessage(AiService $aiService, string $diff): ?string
     {
-        $agent = new CommitMessageAgent(
-            language: config('git-ai.language', 'en'),
-            allowedScopes: config('git-ai.scopes', []),
-            allowedTypes: config('git-ai.types', []),
-        );
-
         try {
             $response = spin(
-                callback: fn () => $agent->prompt("Analyze this git diff and generate a commit message:\n\n```diff\n{$diff}\n```"),
+                callback: fn () => $aiService->generateCommitMessage($diff),
                 message: 'Generating commit message...',
             );
 
@@ -120,19 +112,19 @@ class CommitCommand extends Command
         $body = $response['body'] ?? '';
         $isBreakingChange = $response['is_breaking_change'] ?? false;
 
-        // Valida o tipo contra os tipos permitidos
+        // Validate type against allowed types
         $allowedTypes = config('git-ai.types', []);
         if (! empty($allowedTypes) && ! in_array($type, $allowedTypes)) {
             $type = $allowedTypes[0];
         }
 
-        // Valida o escopo contra os escopos permitidos
+        // Validate scope against allowed scopes
         $allowedScopes = config('git-ai.scopes', []);
         if (! empty($allowedScopes) && $scope !== '' && ! in_array($scope, $allowedScopes)) {
             $scope = '';
         }
 
-        // Monta a primeira linha: type(scope)!: description
+        // Build the first line: type(scope)!: description
         $firstLine = $type;
 
         if ($scope !== '') {
@@ -145,7 +137,7 @@ class CommitCommand extends Command
 
         $firstLine .= ": {$description}";
 
-        // Monta a mensagem completa
+        // Build the full message
         $message = $firstLine;
 
         if ($body !== '') {
@@ -163,7 +155,7 @@ class CommitCommand extends Command
      * Presents the message to the user and processes the choice.
      *
      */
-    private function handleUserChoice(GitService $gitService, string $commitMessage, string $diff): int
+    private function handleUserChoice(GitService $gitService, AiService $aiService, string $commitMessage, string $diff): int
     {
         while (true) {
             $this->newLine();
@@ -190,7 +182,7 @@ class CommitCommand extends Command
                     break;
 
                 case 'regenerate':
-                    $newMessage = $this->generateCommitMessage($diff);
+                    $newMessage = $this->generateCommitMessage($aiService, $diff);
 
                     if ($newMessage === null) {
                         return self::FAILURE;

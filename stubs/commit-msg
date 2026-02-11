@@ -7,12 +7,12 @@
 COMMIT_MSG_FILE=$1
 COMMIT_MSG=$(cat "$COMMIT_MSG_FILE")
 
-# Ignora merge commits e commits do rebase
+# Ignore merge commits and rebase commits
 if echo "$COMMIT_MSG" | grep -qE "^(Merge|Revert|fixup!|squash!)"; then
     exit 0
 fi
 
-# Pattern para Conventional Commits: type(scope)!: description
+# Pattern for Conventional Commits: type(scope)!: description
 PATTERN="^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9_-]+\))?!?:\s.+"
 
 if ! echo "$COMMIT_MSG" | head -1 | grep -qE "$PATTERN"; then
@@ -37,7 +37,7 @@ if ! echo "$COMMIT_MSG" | head -1 | grep -qE "$PATTERN"; then
     exit 1
 fi
 
-# Verifica tamanho da primeira linha (máx 72 caracteres)
+# Check first line length (max 72 characters)
 FIRST_LINE=$(head -1 "$COMMIT_MSG_FILE")
 LINE_LENGTH=${#FIRST_LINE}
 

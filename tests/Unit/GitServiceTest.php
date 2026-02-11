@@ -5,8 +5,8 @@ use LaravelGitAi\Services\GitService;
 describe('GitService', function () {
 
     /**
-     * Cria um repositório Git temporário para testes.
-     * Retorna o caminho do diretório.
+     * Creates a temporary Git repository for testing.
+     * Returns the directory path.
      */
     function createTempGitRepo(): string
     {
@@ -19,7 +19,7 @@ describe('GitService', function () {
     }
 
     /**
-     * Remove o diretório temporário.
+     * Removes the temporary directory.
      */
     function cleanupTempDir(string $dir): void
     {
@@ -60,11 +60,11 @@ describe('GitService', function () {
     it('returns diff for staged changes', function () {
         $repoPath = createTempGitRepo();
 
-        // Cria um commit inicial para ter HEAD
+        // Create an initial commit to have HEAD
         file_put_contents("{$repoPath}/initial.txt", 'initial');
         shell_exec("cd {$repoPath} && git add . && git commit -m 'init'");
 
-        // Cria um arquivo e faz stage
+        // Create a file and stage it
         file_put_contents("{$repoPath}/test.txt", 'hello world');
         shell_exec("cd {$repoPath} && git add test.txt");
 
@@ -101,7 +101,7 @@ describe('GitService', function () {
         $service = new GitService($repoPath);
         $service->commit('feat: add new file');
 
-        // Verifica se o commit foi criado
+        // Verify the commit was created
         $log = shell_exec("cd {$repoPath} && git log --oneline -1");
 
         expect($log)->toContain('feat: add new file');
@@ -112,7 +112,7 @@ describe('GitService', function () {
     it('throws exception when commit fails', function () {
         $repoPath = createTempGitRepo();
 
-        // Tenta commitar sem nada em stage e sem nenhum commit anterior
+        // Try to commit with nothing staged and no previous commits
         $service = new GitService($repoPath);
         $service->commit('feat: this should fail');
     })->throws(RuntimeException::class);

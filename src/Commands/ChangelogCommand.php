@@ -3,7 +3,7 @@
 namespace LaravelGitAi\Commands;
 
 use Illuminate\Console\Command;
-use LaravelGitAi\Agents\ChangelogAgent;
+use LaravelGitAi\Contracts\AiService;
 use LaravelGitAi\Enums\CommitType;
 use LaravelGitAi\Services\GitService;
 
@@ -11,7 +11,6 @@ use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\error;
 use function Laravel\Prompts\info;
 use function Laravel\Prompts\note;
-use function Laravel\Prompts\select;
 use function Laravel\Prompts\spin;
 use function Laravel\Prompts\text;
 use function Laravel\Prompts\warning;
@@ -35,7 +34,7 @@ class ChangelogCommand extends Command
      * Executes the command.
      *
      */
-    public function handle(GitService $gitService): int
+    public function handle(GitService $gitService, AiService $aiService): int
     {
         if (! $gitService->isGitRepository()) {
             error('This directory is not a Git repository.');
@@ -63,7 +62,7 @@ class ChangelogCommand extends Command
         info("Found " . count($commits) . " commits between {$from} and {$to}.");
 
         $grouped = $this->groupCommitsByType($commits);
-        $changelog = $this->generateChangelog($grouped);
+        $changelog = $this->generateChangelog($aiService, $grouped);
 
         if ($changelog === null) {
             return self::FAILURE;
@@ -91,8 +90,8 @@ class ChangelogCommand extends Command
     }
 
     /**
-     * Resolve a referência de início para busca de commits.
-     * Prioriza: opção --from > última tag > primeiro commit.
+     * Resolve the starting reference for commit lookup.
+     * Priority: --from option > latest tag > first commit.
      */
     private function resolveFromReference(GitService $gitService): ?string
     {
@@ -120,10 +119,10 @@ class ChangelogCommand extends Command
     }
 
     /**
-     * Agrupa os commits por tipo Conventional Commits.
+     * Groups commits by their Conventional Commits type.
      *
      * @param array<int, array{hash: string, message: string}> $commits
-     * @return array<string, array<string>> Commits agrupados por tipo.
+     * @return array<string, array<string>> Commits grouped by type.
      */
     private function groupCommitsByType(array $commits): array
     {
@@ -145,7 +144,7 @@ class ChangelogCommand extends Command
     }
 
     /**
-     * Faz o parse de uma mensagem no formato Conventional Commits.
+     * Parses a message in Conventional Commits format.
      *
      * @return array{type: string, scope: string|null, description: string, full_message: string}|null
      */
@@ -166,17 +165,13 @@ class ChangelogCommand extends Command
     }
 
     /**
-     * Gera o changelog usando o agente de IA.
+     * Generates the changelog using the AI service.
      *
-     * @param array<string, array<string>> $groupedCommits Commits agrupados por tipo.
+     * @param array<string, array<string>> $groupedCommits Commits grouped by type.
      * @return array<int, array{type: string, entries: array<string>}>|null
      */
-    private function generateChangelog(array $groupedCommits): ?array
+    private function generateChangelog(AiService $aiService, array $groupedCommits): ?array
     {
-        $agent = new ChangelogAgent(
-            language: config('git-ai.language', 'en'),
-        );
-
         $prompt = "Generate a changelog from these grouped commits:\n\n";
 
         foreach ($groupedCommits as $type => $messages) {
@@ -189,7 +184,7 @@ class ChangelogCommand extends Command
 
         try {
             $response = spin(
-                callback: fn () => $agent->prompt($prompt),
+                callback: fn () => $aiService->generateChangelog($prompt),
                 message: 'Generating changelog...',
             );
 
@@ -202,10 +197,10 @@ class ChangelogCommand extends Command
     }
 
     /**
-     * Formata o changelog em Markdown.
+     * Formats the changelog as Markdown.
      *
-     * @param string $versionTag A tag de versão para o cabeçalho.
-     * @param array<int, array{type: string, entries: array<string>}> $sections As seções do changelog.
+     * @param string $versionTag The version tag for the header.
+     * @param array<int, array{type: string, entries: array<string>}> $sections The changelog sections.
      */
     private function formatChangelog(string $versionTag, array $sections): string
     {
@@ -240,7 +235,7 @@ class ChangelogCommand extends Command
     }
 
     /**
-     * Pergunta ao usuário qual tag de versão usar.
+     * Asks the user which version tag to use.
      */
     private function askVersionTag(): string
     {
@@ -253,7 +248,7 @@ class ChangelogCommand extends Command
     }
 
     /**
-     * Escreve o changelog no arquivo.
+     * Writes the changelog to file.
      */
     private function writeChangelog(string $newContent): int
     {
@@ -265,7 +260,7 @@ class ChangelogCommand extends Command
         if (file_exists($changelogPath)) {
             $existingContent = file_get_contents($changelogPath);
 
-            // Remove o cabeçalho existente para evitar duplicação
+            // Remove existing header to avoid duplication
             $existingContent = preg_replace('/^# Changelog\n+.*?(?=## \[)/s', '', $existingContent) ?? $existingContent;
         }
 

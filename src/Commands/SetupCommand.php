@@ -59,22 +59,23 @@ class SetupCommand extends Command
     }
 
     /**
-     * Pergunta qual provider de IA usar.
+     * Asks which AI provider to use.
      */
     private function askProvider(): string
     {
         return select(
             label: 'Which AI provider do you want to use?',
             options: [
-                'anthropic' => 'Anthropic (Claude)',
-                'openai' => 'OpenAI (GPT)',
+                'anthropic' => 'Anthropic (Claude API)',
+                'openai' => 'OpenAI (GPT API)',
+                'claude-code' => 'Claude Code (CLI - uses existing subscription)',
             ],
             default: 'anthropic',
         );
     }
 
     /**
-     * Pergunta o idioma das mensagens de commit.
+     * Asks the language for commit messages.
      */
     private function askLanguage(): string
     {
@@ -96,7 +97,7 @@ class SetupCommand extends Command
     }
 
     /**
-     * Pergunta os escopos permitidos no projeto.
+     * Asks for allowed commit scopes in the project.
      */
     private function askScopes(): array
     {
@@ -121,7 +122,7 @@ class SetupCommand extends Command
     }
 
     /**
-     * Pergunta se deseja limitar os tipos de commit permitidos.
+     * Asks whether to restrict allowed commit types.
      */
     private function askTypes(): array
     {
@@ -148,7 +149,7 @@ class SetupCommand extends Command
     }
 
     /**
-     * Pergunta se deseja instalar o git hook de validação.
+     * Asks whether to install the commit validation git hook.
      */
     private function askHook(GitService $gitService): bool
     {
@@ -166,7 +167,7 @@ class SetupCommand extends Command
     }
 
     /**
-     * Escreve as configurações no arquivo config/git-ai.php.
+     * Writes the configuration to the config/git-ai.php file.
      */
     private function writeConfig(string $provider, string $language, array $scopes, array $types, bool $hookEnabled): void
     {
@@ -211,7 +212,7 @@ class SetupCommand extends Command
     }
 
     /**
-     * Instala o git hook de validação de commits.
+     * Installs the commit validation git hook.
      */
     private function installGitHook(GitService $gitService): void
     {
@@ -232,7 +233,7 @@ class SetupCommand extends Command
     }
 
     /**
-     * Exibe dicas sobre variáveis de ambiente necessárias.
+     * Displays hints about required environment variables.
      */
     private function writeEnvHints(string $provider, string $language): void
     {
@@ -240,15 +241,23 @@ class SetupCommand extends Command
         note('Add these to your .env file:');
         $this->newLine();
 
-        $envKey = $provider === 'anthropic' ? 'ANTHROPIC_API_KEY' : 'OPENAI_API_KEY';
+        if ($provider === 'claude-code') {
+            $this->line("  <fg=yellow>GIT_AI_PROVIDER</>={$provider}");
+            $this->line("  <fg=yellow>GIT_AI_LANGUAGE</>={$language}");
+            $this->newLine();
+            note('No API key required. Make sure Claude Code CLI is installed and configured on your machine.');
+            note('Install it from: https://docs.anthropic.com/en/docs/claude-code');
+        } else {
+            $envKey = $provider === 'anthropic' ? 'ANTHROPIC_API_KEY' : 'OPENAI_API_KEY';
 
-        $this->line("  <fg=yellow>{$envKey}</>=your-api-key");
-        $this->line("  <fg=yellow>GIT_AI_PROVIDER</>={$provider}");
-        $this->line("  <fg=yellow>GIT_AI_LANGUAGE</>={$language}");
+            $this->line("  <fg=yellow>{$envKey}</>=your-api-key");
+            $this->line("  <fg=yellow>GIT_AI_PROVIDER</>={$provider}");
+            $this->line("  <fg=yellow>GIT_AI_LANGUAGE</>={$language}");
+        }
     }
 
     /**
-     * Converte um array PHP para sua representação em string para escrita no arquivo de config.
+     * Converts a PHP array to its string representation for writing to the config file.
      */
     private function arrayToPhpString(array $items): string
     {

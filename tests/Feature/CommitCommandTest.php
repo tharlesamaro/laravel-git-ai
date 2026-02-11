@@ -35,7 +35,7 @@ describe('CommitCommand', function () {
 
         $this->app->instance(GitService::class, $mockGitService);
 
-        // Com --all mas ainda sem mudanças, deve falhar com a mesma mensagem
+        // With --all but still no changes, should fail with the same message
         $this->artisan('git:commit --all')
             ->expectsOutputToContain('No staged changes')
             ->assertExitCode(1);

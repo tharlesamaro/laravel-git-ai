@@ -8,7 +8,12 @@ return [
     |--------------------------------------------------------------------------
     |
     | The AI provider used to generate commit messages and changelogs.
-    | Supported values: "anthropic", "openai"
+    | Supported values: "anthropic", "openai", "claude-code"
+    |
+    | When using "claude-code", the package will use the Claude Code CLI
+    | installed on your machine instead of an API key. This allows you to
+    | use your existing Claude subscription (e.g. Max plan) without
+    | purchasing separate API tokens.
     |
     */
 

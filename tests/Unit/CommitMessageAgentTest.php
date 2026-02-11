@@ -66,7 +66,7 @@ describe('CommitMessageAgent', function () {
     it('defines a valid structured output schema', function () {
         $agent = new CommitMessageAgent();
 
-        // Verifica que o método schema existe e retorna array
+        // Verify that the schema method exists and is public
         $schemaMethod = new ReflectionMethod($agent, 'schema');
 
         expect($schemaMethod->isPublic())->toBeTrue();

@@ -6,6 +6,9 @@ use Illuminate\Support\ServiceProvider;
 use LaravelGitAi\Commands\ChangelogCommand;
 use LaravelGitAi\Commands\CommitCommand;
 use LaravelGitAi\Commands\SetupCommand;
+use LaravelGitAi\Contracts\AiService;
+use LaravelGitAi\Services\AgentAiService;
+use LaravelGitAi\Services\ClaudeCodeAiService;
 use LaravelGitAi\Services\GitService;
 
 /**
@@ -28,6 +31,12 @@ class GitAiServiceProvider extends ServiceProvider
 
         $this->app->singleton(GitService::class, function () {
             return new GitService(base_path());
+        });
+
+        $this->app->singleton(AiService::class, function () {
+            return config('git-ai.provider') === 'claude-code'
+                ? new ClaudeCodeAiService
+                : new AgentAiService;
         });
     }
 
