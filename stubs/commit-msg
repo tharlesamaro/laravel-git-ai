@@ -1,0 +1,54 @@
+#!/bin/sh
+
+# Laravel Git AI - Commit Message Validation Hook
+# This hook validates that commit messages follow the Conventional Commits specification.
+# https://www.conventionalcommits.org/en/v1.0.0/
+
+COMMIT_MSG_FILE=$1
+COMMIT_MSG=$(cat "$COMMIT_MSG_FILE")
+
+# Ignora merge commits e commits do rebase
+if echo "$COMMIT_MSG" | grep -qE "^(Merge|Revert|fixup!|squash!)"; then
+    exit 0
+fi
+
+# Pattern para Conventional Commits: type(scope)!: description
+PATTERN="^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9_-]+\))?!?:\s.+"
+
+if ! echo "$COMMIT_MSG" | head -1 | grep -qE "$PATTERN"; then
+    echo ""
+    echo "❌ Invalid commit message format!"
+    echo ""
+    echo "Your message:"
+    echo "  $(head -1 "$COMMIT_MSG_FILE")"
+    echo ""
+    echo "Expected format:"
+    echo "  <type>(<scope>): <description>"
+    echo ""
+    echo "Valid types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert"
+    echo ""
+    echo "Examples:"
+    echo "  feat(auth): add OAuth2 login support"
+    echo "  fix: resolve null pointer in user service"
+    echo "  docs(readme): update installation instructions"
+    echo ""
+    echo "💡 Tip: Use 'php artisan git:commit' to generate valid messages automatically."
+    echo ""
+    exit 1
+fi
+
+# Verifica tamanho da primeira linha (máx 72 caracteres)
+FIRST_LINE=$(head -1 "$COMMIT_MSG_FILE")
+LINE_LENGTH=${#FIRST_LINE}
+
+if [ "$LINE_LENGTH" -gt 72 ]; then
+    echo ""
+    echo "⚠️  Commit title is too long ($LINE_LENGTH characters). Maximum is 72."
+    echo ""
+    echo "Your title:"
+    echo "  $FIRST_LINE"
+    echo ""
+    exit 1
+fi
+
+exit 0
